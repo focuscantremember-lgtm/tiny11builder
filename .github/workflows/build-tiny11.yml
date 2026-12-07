@@ -12,8 +12,11 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Checkout code
+      - name: Get Tiny11 Core Script
         uses: actions/checkout@v4
+        with:
+          repository: ntdevlabs/tiny11builder
+          ref: f74177b164e97c437b80970435f0629947463686
 
       - name: Download Windows 11 ARM64 ISO
         run: |
@@ -24,11 +27,12 @@ jobs:
           $mount = Mount-DiskImage -ImagePath "$PWD\win11_arm64.iso" -PassThru
           $drive = ($mount | Get-Volume).DriveLetter
           Set-ExecutionPolicy Bypass -Scope Process -Force
-          $script = Get-ChildItem -Recurse -Filter "*tiny11*.ps1" | Select-Object -First 1
-          echo "$drive`n1`nY" | & $script.FullName
+          echo "$drive`n1" | .\tiny11coremaker.ps1
+          Dismount-DiskImage -ImagePath "$PWD\win11_arm64.iso"
+          Remove-Item "$PWD\win11_arm64.iso" -Force
 
       - name: Upload Tiny11 ISO
         uses: actions/upload-artifact@v4
         with:
-          name: Tiny11-Core-ARM64
-          path: "*.iso"
+          name: Tiny11-Core-ARM64-Real
+          path: tiny11.iso
