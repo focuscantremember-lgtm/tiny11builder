@@ -1,0 +1,33 @@
+name: Build Tiny11 Core ARM64
+
+on:
+  workflow_dispatch:
+    inputs:
+      iso_url:
+        description: 'ลิงก์ดาวน์โหลด Windows 11 ARM64 ISO (จาก Microsoft)'
+        required: true
+        type: string
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download Windows 11 ARM64 ISO
+        run: |
+          curl.exe -L "${{ github.event.inputs.iso_url }}" -o win11_arm64.iso
+
+      - name: Mount ISO and Build Tiny11 Core
+        run: |
+          $mount = Mount-DiskImage -ImagePath "$PWD\win11_arm64.iso" -PassThru
+          $drive = ($mount | Get-Volume).DriveLetter
+          Set-ExecutionPolicy Bypass -Scope Process -Force
+          echo "$drive`n1" | .\scripts\tiny11coremaker.ps1
+
+      - name: Upload Tiny11 ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tiny11-Core-ARM64
+          path: tiny11.iso
