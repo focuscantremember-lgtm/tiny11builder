@@ -12,28 +12,39 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Get Tiny11 Core Script
+      - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          repository: ntdevlabs/tiny11builder
-          ref: main
 
       - name: Download Windows 11 ARM64 ISO
         run: |
           curl.exe -L "${{ github.event.inputs.iso_url }}" -o win11_arm64.iso
 
-      - name: Mount ISO and Build Tiny11 Core
+      - name: Build Tiny11 Core ARM64 ISO
         run: |
           $mount = Mount-DiskImage -ImagePath "$PWD\win11_arm64.iso" -PassThru
-          $drive = ($mount | Get-Volume).DriveLetter
-          Set-ExecutionPolicy Bypass -Scope Process -Force
-          $script = Get-ChildItem -Recurse -Filter "tiny11coremaker.ps1" | Select-Object -First 1
-          echo "$drive`n1" | & $script.FullName
+          $drive = ($mount | Get-Volume).DriveLetter + ":"
+          mkdir C:\tiny11\iso, C:\tiny11\mount -Force
+          xcopy "$drive\*" "C:\tiny11\iso\" /E /H /Y
           Dismount-DiskImage -ImagePath "$PWD\win11_arm64.iso"
           Remove-Item "$PWD\win11_arm64.iso" -Force
+
+          Set-ItemProperty -Path "C:\tiny11\iso\sources\install.wim" -Name IsReadOnly -Value $false
+          dism /Mount-Image /ImageFile:"C:\tiny11\iso\sources\install.wim" /Index:1 /MountDir:"C:\tiny11\mount"
+
+          Get-AppxProvisionedPackage -Path "C:\tiny11\mount" | Where-Object { $_.PackageName -notmatch "Store|VCLibs|NET.Native|UI.Xaml|DesktopAppInstaller" } | Remove-AppxProvisionedPackage -Path "C:\tiny11\mount" -ErrorAction SilentlyContinue
+          dism /Image:"C:\tiny11\mount" /Cleanup-Image /StartComponentCleanup /ResetBase
+          dism /Unmount-Image /MountDir:"C:\tiny11\mount" /Commit
+
+          dism /Export-Image /SourceImageFile:"C:\tiny11\iso\sources\install.wim" /SourceIndex:1 /DestinationImageFile:"C:\tiny11\iso\sources\install2.wim" /Compress:recovery
+          Remove-Item "C:\tiny11\iso\sources\install.wim" -Force
+          Rename-Item "C:\tiny11\iso\sources\install2.wim" "install.wim"
+
+          $oscdimg = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Assessment and Deployment Kit\Deployment Tools\amd64\Oscdimg\oscdimg.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $oscdimg) { $oscdimg = Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter "oscdimg.exe" | Select-Object -First 1 }
+          & $oscdimg.FullName -m -o -u2 -udfver102 -bootdata:2#p0,e,b"C:\tiny11\iso\boot\etfsboot.com"#pEF,e,b"C:\tiny11\iso\efi\microsoft\boot\efisys.bin" "C:\tiny11\iso" "$PWD\tiny11.iso"
 
       - name: Upload Tiny11 ISO
         uses: actions/upload-artifact@v4
         with:
-          name: Tiny11-Core-ARM64-Real
+          name: Tiny11-Core-ARM64-Final
           path: tiny11.iso
