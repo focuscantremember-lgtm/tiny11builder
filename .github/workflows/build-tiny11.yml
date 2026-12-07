@@ -12,8 +12,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - name: Download Tiny11 Core Script
+        run: |
+          curl.exe -L "https://githubusercontent.com" -o tiny11coremaker.ps1
 
       - name: Download Windows 11 ARM64 ISO
         run: |
@@ -24,7 +25,7 @@ jobs:
           $mount = Mount-DiskImage -ImagePath "$PWD\win11_arm64.iso" -PassThru
           $drive = ($mount | Get-Volume).DriveLetter
           Set-ExecutionPolicy Bypass -Scope Process -Force
-          echo "$drive`n1" | .\scripts\tiny11coremaker.ps1
+          echo "$drive`n1" | .\tiny11coremaker.ps1
 
       - name: Upload Tiny11 ISO
         uses: actions/upload-artifact@v4
