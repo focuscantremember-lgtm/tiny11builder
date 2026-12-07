@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       iso_url:
-        description: 'ลิงก์ดาวน์โหลด Windows 11 ARM64 ISO (จาก Microsoft)'
+        description: 'ลิงก์ดาวน์โหลด Windows 11 ARM64 ISO'
         required: true
         type: string
 
@@ -12,14 +12,8 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Download Tiny11 Core Scrip
+      - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          repository: ntdevlabs/tiny11builder
-          ref: main
-
-
-
 
       - name: Download Windows 11 ARM64 ISO
         run: |
@@ -30,10 +24,11 @@ jobs:
           $mount = Mount-DiskImage -ImagePath "$PWD\win11_arm64.iso" -PassThru
           $drive = ($mount | Get-Volume).DriveLetter
           Set-ExecutionPolicy Bypass -Scope Process -Force
-          echo "$drive`n1" | .\tiny11coremaker.ps1
+          $script = Get-ChildItem -Recurse -Filter "*tiny11*.ps1" | Select-Object -First 1
+          echo "$drive`n1`nY" | & $script.FullName
 
       - name: Upload Tiny11 ISO
         uses: actions/upload-artifact@v4
         with:
           name: Tiny11-Core-ARM64
-          path: tiny11.iso
+          path: "*.iso"
