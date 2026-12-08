@@ -39,12 +39,7 @@ jobs:
           Remove-Item "C:\tiny11\iso\sources\install.wim" -Force
           Rename-Item "C:\tiny11\iso\sources\install2.wim" "install.wim"
 
-          $oscdimg = Get-ChildItem "C:\" -Recurse -Filter "oscdimg.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $oscdimg) {
-            winget install --id Microsoft.WindowsADK -e --silent --accept-package-agreements --accept-source-agreements
-            $oscdimg = Get-ChildItem "C:\" -Recurse -Filter "oscdimg.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          }
-          & $oscdimg.FullName -m -o -u2 -udfver102 -bootdata:1#pEF,e,b"C:\tiny11\iso\efi\microsoft\boot\efisys.bin" "C:\tiny11\iso" "$PWD\tiny11.iso"
+          & "C:\Program Files\7-Zip\7z.exe" a -tiso "$PWD\tiny11.iso" "C:\tiny11\iso\*"
 
       - name: Upload Tiny11 ISO
         uses: actions/upload-artifact@v4
