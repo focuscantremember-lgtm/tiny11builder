@@ -39,7 +39,8 @@ jobs:
           Remove-Item "C:\tiny11\iso\sources\install.wim" -Force
           Rename-Item "C:\tiny11\iso\sources\install2.wim" "install.wim"
 
-          & "C:\Program Files\7-Zip\7z.exe" a -tiso "$PWD\tiny11.iso" "C:\tiny11\iso\*"
+          pip install pycdlib
+          python -c "import os, pycdlib; iso = pycdlib.PyCdlib(); iso.new(interchange_level=4, udf='2.60'); [iso.add_directory('/' + os.path.relpath(r, 'C:/tiny11/iso').replace('\\', '/'), udf_path='/' + os.path.relpath(r, 'C:/tiny11/iso').replace('\\', '/')) for r, d, f in os.walk('C:/tiny11/iso') if r != 'C:/tiny11/iso']; [iso.add_file(os.path.join(r, fn), '/' + os.path.relpath(os.path.join(r, fn), 'C:/tiny11/iso').replace('\\', '/'), udf_path='/' + os.path.relpath(os.path.join(r, fn), 'C:/tiny11/iso').replace('\\', '/')) for r, d, f in os.walk('C:/tiny11/iso') for fn in f]; iso.write('tiny11.iso'); iso.close()"
 
       - name: Upload Tiny11 ISO
         uses: actions/upload-artifact@v4
