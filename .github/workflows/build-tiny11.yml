@@ -35,7 +35,7 @@ jobs:
           dism /Image:"C:\tiny11\mount" /Cleanup-Image /StartComponentCleanup /ResetBase
           dism /Unmount-Image /MountDir:"C:\tiny11\mount" /Commit
 
-          dism /Export-Image /SourceImageFile:"C:\tiny11\iso\sources\install.wim" /SourceIndex:1 /DestinationImageFile:"C:\tiny11\iso\sources\install2.wim" /Compress:recovery
+          dism /Export-Image /SourceImageFile:"C:\tiny11\iso\sources\install.wim" /SourceIndex:1 /DestinationImageFile:"C:\tiny11\iso\sources\install2.wim" /Compress:fast
           Remove-Item "C:\tiny11\iso\sources\install.wim" -Force
           Rename-Item "C:\tiny11\iso\sources\install2.wim" "install.wim"
 
